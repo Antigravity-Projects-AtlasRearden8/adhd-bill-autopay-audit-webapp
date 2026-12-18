@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ADHD Bill &amp; Autopay Audit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>Bill &amp; Autopay Audit</h1>
+        <p class="subtitle">Local-first, low-clutter tracker for autopay, manual due dates, and expiring cards.</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-load-demo" class="btn btn-secondary" type="button">Load Demo</button>
+        <button id="btn-export" class="btn btn-secondary" type="button">Export JSON</button>
+        <label class="btn btn-secondary file-label">
+          Import JSON
+          <input id="input-import" type="file" accept="application/json" hidden>
+        </label>
+        <button id="btn-reset-cycle" class="btn btn-outline" type="button" title="Unmark all paid bills for a new month">New Cycle</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- At-a-glance status cards -->
+    <section class="summary-grid" aria-label="Audit Summary">
+      <div class="summary-card summary-action" id="card-action-needed">
+        <span class="summary-label">Needs Action</span>
+        <span class="summary-value" id="stat-action">0</span>
+        <span class="summary-hint">Manual bills due soon or overdue</span>
+      </div>
+      <div class="summary-card summary-warning" id="card-expiring-cards">
+        <span class="summary-label">Expiring Cards</span>
+        <span class="summary-value" id="stat-cards">0</span>
+        <span class="summary-hint">Expired or expiring within 60 days</span>
+      </div>
+      <div class="summary-card summary-ok">
+        <span class="summary-label">Autopay Covered</span>
+        <span class="summary-value" id="stat-autopay">0</span>
+        <span class="summary-hint">Bills on active autopay</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Monthly Total</span>
+        <span class="summary-value" id="stat-total">$0</span>
+        <span class="summary-hint">Estimated recurring bills</span>
+      </div>
+    </section>
+
+    <!-- Alerts banner for autopay bills on expiring cards -->
+    <section id="expiry-alert-banner" class="alert-banner hidden" role="alert">
+      <strong>Card Expiry Alert:</strong>
+      <span id="expiry-alert-text"></span>
+    </section>
+
+    <!-- Controls & Filters -->
+    <section class="toolbar">
+      <div class="filter-group" role="tablist" aria-label="Filter bills">
+        <button class="filter-btn active" data-filter="all" type="button">All</button>
+        <button class="filter-btn" data-filter="action" type="button">Needs Action</button>
+        <button class="filter-btn" data-filter="manual" type="button">Manual</button>
+        <button class="filter-btn" data-filter="autopay" type="button">Autopay</button>
+        <button class="filter-btn" data-filter="expiring" type="button">Expiring Card</button>
+      </div>
+      <div class="add-buttons">
+        <button id="btn-toggle-card-form" class="btn btn-secondary" type="button">+ Add Card</button>
+        <button id="btn-toggle-bill-form" class="btn btn-primary" type="button">+ Add Bill</button>
+      </div>
+    </section>
+
+    <!-- Add Card Form (collapsible) -->
+    <section id="card-form-section" class="panel hidden">
+      <h2>Add Payment Card</h2>
+      <form id="card-form" class="form-grid">
+        <label>
+          Card Nickname
+          <input type="text" id="card-name" placeholder="e.g. Chase Checking Debit" required>
+        </label>
+        <label>
+          Last 4 Digits
+          <input type="text" id="card-last4" maxlength="4" pattern="\d{4}" placeholder="1234" required>
+        </label>
+        <label>
+          Expiry (MM/YY)
+          <input type="text" id="card-expiry" maxlength="5" pattern="\d{2}/\d{2}" placeholder="08/26" required>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Card</button>
+          <button type="button" id="btn-cancel-card" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Add Bill Form (collapsible) -->
+    <section id="bill-form-section" class="panel hidden">
+      <h2>Add Recurring Bill</h2>
+      <form id="bill-form" class="form-grid">
+        <label>
+          Bill Name
+          <input type="text" id="bill-name" placeholder="e.g. Electric, Water, Internet" required>
+        </label>
+        <label>
+          Amount ($)
+          <input type="number" id="bill-amount" step="0.01" min="0" placeholder="85.00" required>
+        </label>
+        <label>
+          Due Day (1–31)
+          <input type="number" id="bill-due-day" min="1" max="31" placeholder="15" required>
+        </label>
+        <label>
+          Frequency
+          <select id="bill-frequency">
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="annual">Annual</option>
+          </select>
+        </label>
+        <label>
+          Payment Mode
+          <select id="bill-mode">
+            <option value="manual">Manual Pay</option>
+            <option value="autopay">Autopay</option>
+          </select>
+        </label>
+        <label>
+          Buffer Days (warn before due)
+          <input type="number" id="bill-buffer" min="0" max="30" value="5" required>
+        </label>
+        <label>
+          Linked Card
+          <select id="bill-card">
+            <option value="">None / Bank ACH</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Bill</button>
+          <button type="button" id="btn-cancel-bill" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Bills List -->
+    <section aria-label="Bills List">
+      <div id="bills-container" class="bills-grid"></div>
+      <div id="empty-state" class="empty-state hidden">
+        <p>No bills match this view yet.</p>
+        <p class="muted">Click <strong>+ Add Bill</strong> to add your first bill, or <strong>Load Demo</strong> to explore.</p>
+      </div>
+    </section>
+
+    <!-- Cards List -->
+    <section class="panel cards-panel" aria-label="Saved Cards">
+      <div class="panel-header">
+        <h2>Saved Payment Cards</h2>
+        <span class="muted">Cards expiring within 60 days are flagged automatically.</span>
+      </div>
+      <div id="cards-container" class="cards-list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>100% local-first: data is saved only in your browser's <code>localStorage</code>. &copy; 2026 Asdale Dynamics, LLC.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

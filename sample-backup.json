@@ -1,0 +1,40 @@
+{
+  "cards": [
+    {
+      "id": "c1",
+      "name": "Main Checking Debit",
+      "last4": "4821",
+      "expiry": "01/27"
+    },
+    {
+      "id": "c2",
+      "name": "Cashback Visa",
+      "last4": "9014",
+      "expiry": "11/28"
+    }
+  ],
+  "bills": [
+    {
+      "id": "b1",
+      "name": "Water & Sewer",
+      "amount": 68.5,
+      "dueDay": 20,
+      "frequency": "quarterly",
+      "mode": "manual",
+      "bufferDays": 5,
+      "cardId": "",
+      "paidThisCycle": false
+    },
+    {
+      "id": "b2",
+      "name": "Electric Utility",
+      "amount": 142.0,
+      "dueDay": 18,
+      "frequency": "monthly",
+      "mode": "autopay",
+      "bufferDays": 3,
+      "cardId": "c1",
+      "paidThisCycle": false
+    }
+  ]
+}
